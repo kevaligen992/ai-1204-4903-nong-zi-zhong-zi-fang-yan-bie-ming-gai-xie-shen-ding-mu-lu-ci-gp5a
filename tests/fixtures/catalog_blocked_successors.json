@@ -1,0 +1,60 @@
+{
+  "edition_id": "NAT-2026-Q4-BLOCKED-SUCCESSORS",
+  "issuer": "全国农作物品种审定委员会",
+  "effective_date": "2026-10-01",
+  "varieties": [
+    {
+      "approval_code": "琼审稻2019004",
+      "canonical_name": "琼香晚占",
+      "crop": "水稻",
+      "approval_level": "PROVINCIAL",
+      "maturity_days": 146,
+      "maturity_tag": "晚熟",
+      "gdd_required_c": 4520,
+      "approved_zones": ["SOUTH_TROPICAL"],
+      "approved_provinces": ["海南", "广东"],
+      "traits": ["香稻", "耐热"],
+      "aliases": ["海南晚占", "QXWZ"],
+      "parent_replacement": null,
+      "status": "ACTIVE"
+    },
+    {
+      "approval_code": "国审玉2010009",
+      "canonical_name": "登海605",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 101,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2720,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["山东", "河南", "河北"],
+      "traits": ["大穗", "抗倒", "高产"],
+      "aliases": ["登海六零五", "DH605", "红轴605"],
+      "parent_replacement": null,
+      "status": "ACTIVE"
+    },
+    {
+      "approval_code": "旧审玉1999003",
+      "canonical_name": "农大108",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 122,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2650,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["河南", "山东"],
+      "traits": ["稳产"],
+      "aliases": ["老农大108", "ND108"],
+      "parent_replacement": null,
+      "status": "REVOKED"
+    }
+  ],
+  "alias_links": [
+    ["老农大108", "农大108"],
+    ["海南晚占", "琼香晚占"]
+  ],
+  "replacement_edges": [
+    ["旧审玉1999003", "琼审稻2019004"],
+    ["旧审玉1999003", "国审玉2010009"]
+  ]
+}

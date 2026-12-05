@@ -1,0 +1,61 @@
+{
+  "edition_id": "NAT-2026-Q3-REVOKED-SUCCESSOR",
+  "issuer": "全国农作物品种审定委员会",
+  "effective_date": "2026-09-01",
+  "varieties": [
+    {
+      "approval_code": "国审玉20250088",
+      "canonical_name": "先玉1483",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 124,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2620,
+      "approved_zones": ["NORTHEAST_COLD", "HUANGHUAI_SUMMER"],
+      "approved_provinces": ["吉林", "辽宁", "河南", "山东", "河北"],
+      "traits": ["耐密", "抗茎腐", "脱水快", "机收"],
+      "aliases": ["新先玉", "先玉一四八三", "XY1483"],
+      "parent_replacement": "国审玉20260777",
+      "status": "REVOKED"
+    },
+    {
+      "approval_code": "国审玉20260777",
+      "canonical_name": "先玉1888",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 121,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2610,
+      "approved_zones": ["NORTHEAST_COLD", "HUANGHUAI_SUMMER"],
+      "approved_provinces": ["吉林", "辽宁", "河南", "山东", "河北"],
+      "traits": ["耐密", "抗茎腐", "抗锈", "机收"],
+      "aliases": ["新一代先玉", "XY1888"],
+      "parent_replacement": null,
+      "status": "ACTIVE"
+    },
+    {
+      "approval_code": "旧审玉1999003",
+      "canonical_name": "农大108",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 122,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2650,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["河南", "山东"],
+      "traits": ["稳产"],
+      "aliases": ["老农大108", "ND108"],
+      "parent_replacement": "国审玉20250088",
+      "status": "REVOKED"
+    }
+  ],
+  "alias_links": [
+    ["老农大108", "农大108"],
+    ["新先玉", "先玉1483"],
+    ["新一代先玉", "先玉1888"]
+  ],
+  "replacement_edges": [
+    ["旧审玉1999003", "国审玉20250088"],
+    ["国审玉20250088", "国审玉20260777"]
+  ]
+}

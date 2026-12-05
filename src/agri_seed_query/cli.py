@@ -39,6 +39,8 @@ def run_demo_scenario(db_path: str | Path | None = None) -> dict[str, Any]:
                     "province": item["province"],
                     "verdict_status": outcome["receipt"]["verdict_status"],
                     "receipt_id": outcome["receipt"]["receipt_id"],
+                    "replayed": outcome["replayed"],
+                    "replay_count": outcome["replay_count"],
                     "top_expansion": (
                         outcome["receipt"]["expansions"][0]["rewritten_query"]
                         if outcome["receipt"]["expansions"]
@@ -101,11 +103,15 @@ def run_degraded_scenario(db_path: str | Path | None = None) -> dict[str, Any]:
                     "raw_query": item["raw_query"],
                     "verdict_status": res["receipt"]["verdict_status"],
                     "receipt_id": res["receipt"]["receipt_id"],
+                    "replayed": res["replayed"],
+                    "replay_count": res["replay_count"],
                     "blocked_count": len(res["receipt"]["shield_summary"]["blocked_verdicts"]),
                     "expansion_count": len(res["receipt"]["expansions"]),
                     "is_ood": res["receipt"]["routing_summary"]["is_ood"],
                     "all_spans_valid": res["alignment"]["all_spans_valid"],
                     "blocking_notice": res["receipt"]["blocking_notice"],
+                    "replacement_directives": res["receipt"]["replacement_directives"],
+                    "superseded_receipt_ids": res["superseded_receipt_ids"],
                 }
             )
 

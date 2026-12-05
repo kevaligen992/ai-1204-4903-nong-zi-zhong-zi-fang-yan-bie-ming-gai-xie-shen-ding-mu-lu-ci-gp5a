@@ -5,6 +5,7 @@ from __future__ import annotations
 from .contracts import (
     BanRuleRecord,
     EmptySafeEvalMetrics,
+    ReplacementDirective,
     ShieldAction,
     ShieldAssessment,
     VarietyShieldVerdict,
@@ -15,6 +16,7 @@ __all__ = [
     "BanRuleRecord",
     "BannedSeedShieldService",
     "EmptySafeEvalMetrics",
+    "ReplacementDirective",
     "ShieldAction",
     "ShieldAssessment",
     "VarietyShieldVerdict",

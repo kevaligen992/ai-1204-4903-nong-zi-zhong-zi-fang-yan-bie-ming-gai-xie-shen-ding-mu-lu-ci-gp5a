@@ -80,6 +80,32 @@ class AliasResolutionResult:
 
 
 @dataclass(frozen=True)
+class ReplacementSuccessor:
+    """退市/撤销品种的单个接替去向候选及其替代链依据。"""
+
+    source_code: str
+    source_name: str
+    successor_code: str
+    successor_name: str
+    lineage_chain: tuple[str, ...]
+    hop_count: int
+    successor_status: str
+    via_edges: tuple[tuple[str, str], ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "source_code": self.source_code,
+            "source_name": self.source_name,
+            "successor_code": self.successor_code,
+            "successor_name": self.successor_name,
+            "lineage_chain": list(self.lineage_chain),
+            "hop_count": self.hop_count,
+            "successor_status": self.successor_status,
+            "via_edges": [list(edge) for edge in self.via_edges],
+        }
+
+
+@dataclass(frozen=True)
 class CanonicalCatalogIndex:
     """绑定特定审定目录版本指纹的别名等价类与替代链索引快照。"""
 
@@ -90,6 +116,7 @@ class CanonicalCatalogIndex:
     conflicts: tuple[ConflictArbitrationNote, ...]
     cycles: tuple[CycleBreakReport, ...]
     replacement_terminal: dict[str, str]
+    replacement_adjacency: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def to_summary(self) -> dict[str, Any]:
         return {

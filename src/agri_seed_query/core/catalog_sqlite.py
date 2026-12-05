@@ -139,7 +139,12 @@ class CatalogSQLiteStore:
                     blocked_count INTEGER NOT NULL,
                     expansion_count INTEGER NOT NULL,
                     receipt_json TEXT NOT NULL,
-                    created_at TEXT NOT NULL
+                    created_at TEXT NOT NULL,
+                    idempotency_key TEXT NOT NULL DEFAULT '',
+                    replay_count INTEGER NOT NULL DEFAULT 0,
+                    superseded_receipt_ids TEXT NOT NULL DEFAULT '',
+                    is_superseded INTEGER NOT NULL DEFAULT 0,
+                    supersession_note TEXT NOT NULL DEFAULT ''
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_receipts_edition
@@ -148,6 +153,60 @@ class CatalogSQLiteStore:
                 CREATE INDEX IF NOT EXISTS idx_receipts_status_province
                     ON seed_rewrite_receipts (verdict_status, province);
                 """
+            )
+            self._migrate_receipt_schema(conn)
+            conn.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_receipts_idempotency
+                    ON seed_rewrite_receipts (idempotency_key)
+                    WHERE idempotency_key <> ''
+                """
+            )
+
+    def _migrate_receipt_schema(self, conn: sqlite3.Connection) -> None:
+        """对历史台账库执行增量列迁移，保证旧 SQLite 文件可平滑升级。"""
+        existing_cols = {
+            str(row["name"])
+            for row in conn.execute("PRAGMA table_info(seed_rewrite_receipts)").fetchall()
+        }
+        required_defaults = {
+            "idempotency_key": "TEXT NOT NULL DEFAULT ''",
+            "replay_count": "INTEGER NOT NULL DEFAULT 0",
+            "superseded_receipt_ids": "TEXT NOT NULL DEFAULT ''",
+            "is_superseded": "INTEGER NOT NULL DEFAULT 0",
+            "supersession_note": "TEXT NOT NULL DEFAULT ''",
+        }
+        for column, decl in required_defaults.items():
+            if column not in existing_cols:
+                conn.execute(
+                    f"ALTER TABLE seed_rewrite_receipts ADD COLUMN {column} {decl}"
+                )
+        # 历史行回填幂等键（以既有 receipt_id 兜底，避免唯一索引建立失败），
+        # 同时同步进 receipt_json，保证按 JSON 反序列化回读时字段不丢失。
+        legacy_rows = conn.execute(
+            "SELECT receipt_id, receipt_json FROM seed_rewrite_receipts "
+            "WHERE idempotency_key IS NULL OR idempotency_key = ''"
+        ).fetchall()
+        for row in legacy_rows:
+            receipt_id = str(row["receipt_id"])
+            try:
+                payload = json.loads(str(row["receipt_json"]))
+            except (TypeError, ValueError):
+                payload = {}
+            if not payload.get("idempotency_key"):
+                payload["idempotency_key"] = receipt_id
+            payload.setdefault("replay_count", 0)
+            payload.setdefault("superseded_receipt_ids", [])
+            payload.setdefault("supersession_note", "")
+            payload.setdefault("replacement_directives", [])
+            conn.execute(
+                "UPDATE seed_rewrite_receipts SET idempotency_key = ?, receipt_json = ? "
+                "WHERE receipt_id = ?",
+                (
+                    receipt_id,
+                    json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                    receipt_id,
+                ),
             )
 
     def journal_mode(self) -> str:

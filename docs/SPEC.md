@@ -31,7 +31,7 @@ core/catalog_sqlite.py (SQLite WAL + 原子 JSON + 策略加载)
 - `catalog_editions`：存储已发布审定目录版本（`edition_id` 主键、`edition_seq`、`config_fingerprint`、`payload_json`、`state`、`canary_ratio`）。
 - `catalog_activation_state`：单槽位生效指针（`active_edition_id`、`canary_edition_id`、`canary_ratio`、`active_fingerprint`、`edition_seq`）。
 - `catalog_audit_events`：版本发布、激活、灰度与回滚事件日志。
-- `seed_rewrite_receipts`：全链路改写方案与禁推阻断凭证台账，支持按 `edition_id`、`province`、`verdict_status` 索引检索。
+- `seed_rewrite_receipts`：全链路改写方案与禁推阻断凭证台账，支持按 `edition_id`、`province`、`verdict_status` 索引检索。表内含确定性 `idempotency_key`（部分唯一索引）、`replay_count` 重放计数与 `is_superseded`/`supersession_note` 失效链字段；历史库通过 `_migrate_receipt_schema` 增量加列平滑升级。
 
 ### 3.2 显式禁推优先级矩阵（`configs/seed_catalog_policy.json`）
 
@@ -45,11 +45,26 @@ core/catalog_sqlite.py (SQLite WAL + 原子 JSON + 策略加载)
 
 ### 3.3 最终凭证处置状态（`ReceiptVerdictStatus`）
 
-- `REWRITTEN_APPROVED`：品种合法、积温带匹配且至少生成 1 条长度归一化改写候选。
-- `BLOCKED_REGULATORY`：候选品种全部命中撤销审定、省级禁推或跨种植区阻断规则。
+- `REWRITTEN_APPROVED`：品种合法、积温带匹配且至少生成 1 条长度归一化改写候选。含退市品种经替代链裁定出合法接替品种的场景（审计标签 `approved_with_replacement`）。
+- `BLOCKED_REGULATORY`：候选品种全部命中撤销审定、省级禁推或跨种植区阻断规则，且无任何合法接替去向。
 - `REJECTED_OOD`：触发未知黑话、跨积温带 GDD 严重失配或温度校准低置信拒识。
 - `QUARANTINED_CYCLE`：查询命中的替代链存在有向环，已安全隔离防止无限递归。
 - `EMPTY_SAFE_FALLBACK`：未命中可用审定品种，空候选集安全降级并给出有限评测指标。
+
+### 3.4 退市老品种接替裁定（`ReplacementDirective`）
+
+当农户搜索命中已退市/撤销品种时，系统不得只做全量阻断，也不得把禁推或跨区不适品种写进推荐，而是输出结构化接替裁定单：
+
+- **多去向枚举（M2 `enumerate_successors`）**：BFS 遍历替代有向图，三色 DFS 已隔离的回边不参与展开；中间节点若同样被撤销则继续向下游追踪；同一接替品种多链路可达时保留最短链，并附带完整 `lineage_chain`/`via_edges` 依据。
+- **合规再校验（M5）**：每个接替去向都过与源头相同的屏蔽器（撤销 100 > 省禁 80 > 跨区 60 > 试种 30 > 放行 10）。命中阻断的去向只进 `rejected_candidates` 并写明 `BLOCK_*` 理由，**绝不进入 `allowed_codes`/推荐**。
+- **多去向择优依据（全序可复现）**：替代链跳数（近者优先）→ 审定级别（国审优先于省审）→ 对本积温带的 GDD 偏差（小者优先）→ 审定号字典序。裁定单 `recommendation_basis` 写清胜者链路、命中规则、审定级别与适种区，并说明其他合法去向为何未入选。
+- **无合法去向**：全部接替均未通过合规校验时 `directive_status=NO_ELIGIBLE_REPLACEMENT`、`recommended_code=null`，提示联系县级农技推广站人工核选，不编造推荐。
+- **回执同单写明**：`blocking_notice` 同时包含源头品种的拦截动作/理由与接替推荐结果及依据。
+
+### 3.5 幂等存证与目录切换失效重算
+
+- **确定性幂等键**：`idempotency_key = SHA256(query_id | raw_query | edition_fingerprint | province | thermal_zone)`，不含时间戳。同一请求重试（含跨进程）命中同一台账行，仅累加 `replay_count`，物理行不重复落账；HTTP 响应返回 `replayed`/`replay_count`。
+- **目录切换失效重算**：同一查询在新目录版本下重算时，通过 `find_prior_receipts_for_request` 找出历史版本下未失效的旧凭证，置 `is_superseded=1`、打 `superseded_by_new_catalog` 标签并双向登记失效链（旧凭证 `superseded_receipt_ids` 指向新凭证，新凭证回指旧凭证）。接替品种随后被撤销时，旧推荐即随之失效并按新目录替代链重算。
 
 ## 4. 接口契约（CLI 与 HTTP API）
 

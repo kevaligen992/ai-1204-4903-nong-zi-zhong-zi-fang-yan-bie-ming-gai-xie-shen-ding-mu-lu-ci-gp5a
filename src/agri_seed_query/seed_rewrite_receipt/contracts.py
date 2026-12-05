@@ -65,6 +65,11 @@ class SeedRewriteReceipt:
     blocking_notice: str
     created_at: str
     audit_tags: tuple[str, ...] = field(default_factory=tuple)
+    idempotency_key: str = ""
+    replay_count: int = 0
+    superseded_receipt_ids: tuple[str, ...] = field(default_factory=tuple)
+    supersession_note: str = ""
+    replacement_directives: tuple[dict[str, Any], ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -85,4 +90,9 @@ class SeedRewriteReceipt:
             "blocking_notice": self.blocking_notice,
             "created_at": self.created_at,
             "audit_tags": list(self.audit_tags),
+            "idempotency_key": self.idempotency_key,
+            "replay_count": self.replay_count,
+            "superseded_receipt_ids": list(self.superseded_receipt_ids),
+            "supersession_note": self.supersession_note,
+            "replacement_directives": list(self.replacement_directives),
         }

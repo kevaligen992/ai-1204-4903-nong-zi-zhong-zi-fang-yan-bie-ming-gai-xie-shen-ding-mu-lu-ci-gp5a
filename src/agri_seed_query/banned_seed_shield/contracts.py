@@ -80,6 +80,38 @@ class EmptySafeEvalMetrics:
 
 
 @dataclass(frozen=True)
+class ReplacementDirective:
+    """退市/禁推品种的接替去向裁定单：写明推荐结果、落选原因与择优依据。"""
+
+    source_code: str
+    source_name: str
+    source_block_action: str
+    source_block_reason: str
+    recommended_code: str | None
+    recommended_name: str | None
+    recommendation_basis: str
+    winning_lineage_chain: tuple[str, ...] = field(default_factory=tuple)
+    considered_candidates: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    rejected_candidates: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    directive_status: str = "NO_ELIGIBLE_REPLACEMENT"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "source_code": self.source_code,
+            "source_name": self.source_name,
+            "source_block_action": self.source_block_action,
+            "source_block_reason": self.source_block_reason,
+            "recommended_code": self.recommended_code,
+            "recommended_name": self.recommended_name,
+            "recommendation_basis": self.recommendation_basis,
+            "winning_lineage_chain": list(self.winning_lineage_chain),
+            "considered_candidates": list(self.considered_candidates),
+            "rejected_candidates": list(self.rejected_candidates),
+            "directive_status": self.directive_status,
+        }
+
+
+@dataclass(frozen=True)
 class ShieldAssessment:
     """M5 输出的整条查询跨区禁推阻断单与安全评测结果。"""
 
@@ -92,6 +124,7 @@ class ShieldAssessment:
     all_verdicts: tuple[VarietyShieldVerdict, ...]
     eval_metrics: EmptySafeEvalMetrics
     advisory_message: str = ""
+    replacement_directives: tuple[ReplacementDirective, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -104,4 +137,5 @@ class ShieldAssessment:
             "all_verdicts": [v.to_dict() for v in self.all_verdicts],
             "eval_metrics": self.eval_metrics.to_dict(),
             "advisory_message": self.advisory_message,
+            "replacement_directives": [d.to_dict() for d in self.replacement_directives],
         }

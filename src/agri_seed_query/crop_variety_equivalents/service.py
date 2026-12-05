@@ -7,7 +7,7 @@ from typing import Iterable, Sequence
 from agri_seed_query.approval_catalog_ver.contracts import CatalogEditionSnapshot
 from agri_seed_query.approval_catalog_ver.service import ApprovalCatalogService
 
-from .contracts import AliasResolutionResult, CanonicalCatalogIndex
+from .contracts import AliasResolutionResult, CanonicalCatalogIndex, ReplacementSuccessor
 from .lineage_resolver import LineageEquivalenceResolver
 
 
@@ -76,6 +76,15 @@ class CropVarietyEquivalentsService:
             for mention in mentions
         ]
         return index, results
+
+    def enumerate_successors(
+        self,
+        source_code: str,
+        snapshot: CatalogEditionSnapshot,
+    ) -> tuple[ReplacementSuccessor, ...]:
+        """枚举指定退市/撤销品种在当前目录版本下的全部有效接替去向与链路依据。"""
+        index = self.get_index_for_snapshot(snapshot)
+        return self._resolver.enumerate_successors(source_code, index, snapshot)
 
     def inspect_lineage_health(
         self,

@@ -8,6 +8,7 @@ from .contracts import (
     ConflictArbitrationNote,
     CycleBreakReport,
     EquivalenceCluster,
+    ReplacementSuccessor,
 )
 from .service import CropVarietyEquivalentsService
 
@@ -18,4 +19,5 @@ __all__ = [
     "CropVarietyEquivalentsService",
     "CycleBreakReport",
     "EquivalenceCluster",
+    "ReplacementSuccessor",
 ]

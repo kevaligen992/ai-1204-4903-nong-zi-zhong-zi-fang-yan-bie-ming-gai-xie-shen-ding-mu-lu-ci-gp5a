@@ -36,6 +36,9 @@
 | 规则优先级冲突仲裁 | 同一品种同时命中低优先级放行与高优先级省级禁推/撤销审定时 | 按规则列表顺序覆盖会导致违规漏放；改为显式数值优先级降序裁决（撤销 100 > 省禁 80 > 跨区 60 > 试种 30 > 放行 10） | `src/agri_seed_query/banned_seed_shield/withdrawal_guard.py:193` | `tests/test_banned_seed_shield.py::TestBannedSeedShield::test_explicit_priority_ban_overrides_allow_regardless_of_order` |
 | 空集与零正样本安全评测 | 原始查询无命中或全部候选被阻断拦截后合法候选集为空 | 评测指标若直接除以候选数会触发 `ZeroDivisionError`；安全返回 `empty_hit=True`、有限 `0.0` 指标与降级模式标签 | `src/agri_seed_query/banned_seed_shield/withdrawal_guard.py:60` | `tests/test_banned_seed_shield.py::TestBannedSeedShield::test_empty_hit_and_all_blocked_safe_metrics_no_zero_division` |
 | 束搜索预算与合法序列约束 | 束搜索仅累加负对数概率会导致短残缺改写系统性霸榜并输出重复词片 | 引入 Wu 长度惩罚归一化 `raw / ((5 + L) / 6)^alpha` 与 no-repeat n-gram 阻塞 | `src/agri_seed_query/agronomy_query_expander/beam_rewriter.py:27` | `tests/test_agronomy_query_expander.py::TestAgronomyQueryExpander::test_length_penalty_normalization_and_ngram_blocking` |
+| 退市品种多去向接替裁定 | 农户搜到已退市老品种时，接替品种可能撞上本省禁推或跨区不适；一律阻断又无种可查 | M2 BFS 枚举全部接替去向（跳过撤销中间节点、隔离环回边），M5 对每个去向复用同一屏蔽器再校验，禁推/跨区品种只进落选清单不进推荐，并按 跳数→审定级别→GDD 偏差→审定号 全序择优写清依据 | `src/agri_seed_query/banned_seed_shield/service.py` | `tests/test_replacement_arbitration.py::TestReplacementArbitration` |
+| 重试重复落账 | 凭证编号若含时间戳熵，同一请求每次重试都生成新行，台账虚增且无法去重 | 改为基于请求语义与目录指纹的确定性 `idempotency_key` 部分唯一索引，同键重试只累加 `replay_count` 不插入新行 | `src/agri_seed_query/seed_rewrite_receipt/ledger_store.py` | `tests/test_seed_rewrite_receipt.py::TestSeedRewriteReceipt::test_idempotent_retry_keeps_single_ledger_row` |
+| 接替品种撤销后旧推荐失效 | 目录升级后历史凭证仍指向已失效推荐，农户可能据此买到停推品种 | 新目录重算时检索同查询历史凭证，置 `is_superseded` 并双向登记失效链，按新替代链重算推荐 | `src/agri_seed_query/seed_rewrite_receipt/service.py` | `tests/test_seed_rewrite_receipt.py::TestSeedRewriteReceipt::test_catalog_switch_invalidates_prior_receipt_and_recomputes` |
 
 ## 4. 核心不变式与一致性约束
 

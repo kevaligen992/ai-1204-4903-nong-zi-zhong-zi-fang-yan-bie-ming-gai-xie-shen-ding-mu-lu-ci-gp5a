@@ -1,0 +1,93 @@
+{
+  "edition_id": "NAT-2026-Q5-DIAMOND",
+  "issuer": "全国农作物品种审定委员会",
+  "effective_date": "2026-11-15",
+  "varieties": [
+    {
+      "approval_code": "国审玉2000009",
+      "canonical_name": "郑单958",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 96,
+      "maturity_tag": "中早熟",
+      "gdd_required_c": 2580,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["河南", "山东"],
+      "traits": ["耐密", "稳产"],
+      "aliases": ["郑单九五八"],
+      "parent_replacement": null,
+      "status": "ACTIVE"
+    },
+    {
+      "approval_code": "国审玉20250088",
+      "canonical_name": "先玉1483",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 124,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2620,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["河南", "山东"],
+      "traits": ["耐密", "机收"],
+      "aliases": ["新先玉"],
+      "parent_replacement": null,
+      "status": "ACTIVE"
+    },
+    {
+      "approval_code": "国审玉2010009",
+      "canonical_name": "登海605",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 101,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2720,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["河南", "山东"],
+      "traits": ["大穗"],
+      "aliases": ["登海六零五"],
+      "parent_replacement": null,
+      "status": "ACTIVE"
+    },
+    {
+      "approval_code": "旧审玉2018007",
+      "canonical_name": "退市中转甲",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 120,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2640,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["河南"],
+      "traits": ["稳产"],
+      "aliases": ["中转甲"],
+      "parent_replacement": null,
+      "status": "REVOKED"
+    },
+    {
+      "approval_code": "旧审玉1999003",
+      "canonical_name": "农大108",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 122,
+      "maturity_tag": "中熟",
+      "gdd_required_c": 2650,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["河南", "山东"],
+      "traits": ["稳产"],
+      "aliases": ["老农大108"],
+      "parent_replacement": null,
+      "status": "REVOKED"
+    }
+  ],
+  "alias_links": [
+    ["老农大108", "农大108"],
+    ["中转甲", "退市中转甲"]
+  ],
+  "replacement_edges": [
+    ["旧审玉1999003", "国审玉2000009"],
+    ["旧审玉1999003", "旧审玉2018007"],
+    ["旧审玉2018007", "国审玉2000009"],
+    ["旧审玉2018007", "国审玉20250088"],
+    ["旧审玉1999003", "国审玉2010009"]
+  ]
+}

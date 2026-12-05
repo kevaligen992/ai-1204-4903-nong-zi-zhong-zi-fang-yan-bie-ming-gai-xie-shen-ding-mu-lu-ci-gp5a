@@ -16,6 +16,7 @@ from .contracts import (
     ConflictArbitrationNote,
     CycleBreakReport,
     EquivalenceCluster,
+    ReplacementSuccessor,
 )
 
 
@@ -181,6 +182,11 @@ class LineageEquivalenceResolver:
 
         cycles, safe_next = self._detect_and_break_cycles(adjacency)
         replacement_terminal = self._compute_terminal_map(safe_next)
+        replacement_adjacency = {
+            src: tuple(dst for dst in targets if (src, dst) not in {e.quarantined_edge for e in cycles})
+            for src, targets in adjacency.items()
+        }
+        replacement_adjacency = {src: dst for src, dst in replacement_adjacency.items() if dst}
 
         return CanonicalCatalogIndex(
             edition_id=snapshot.edition_id,
@@ -190,6 +196,7 @@ class LineageEquivalenceResolver:
             conflicts=tuple(conflicts),
             cycles=tuple(cycles),
             replacement_terminal=replacement_terminal,
+            replacement_adjacency=replacement_adjacency,
         )
 
     def _detect_and_break_cycles(
@@ -310,3 +317,81 @@ class LineageEquivalenceResolver:
             lineage_chain=chain,
             cycle_detected=False,
         )
+
+    def enumerate_successors(
+        self,
+        source_code: str,
+        index: CanonicalCatalogIndex,
+        snapshot: CatalogEditionSnapshot,
+    ) -> tuple[ReplacementSuccessor, ...]:
+        """枚举退市/撤销品种的全部接替去向（多去向、传递链、环安全）。
+
+        - BFS 遍历替代有向图，已隔离回边不参与展开，杜绝无限递归；
+        - 同一接替品种经多条链路可达时仅保留最短链路，并保留首次访问边序；
+        - 中间节点若同样已撤销，继续向下游追踪，直到抵达目录内有效品种或链路耗尽；
+        - 每个去向都附带完整 lineage_chain 与 via_edges 作为裁定依据。
+        """
+        variety_map = snapshot.variety_by_code()
+        if source_code not in variety_map:
+            return ()
+
+        quarantined = {edge for cyc in index.cycles for edge in (cyc.quarantined_edge,)}
+        adjacency = {
+            src: [dst for dst in dsts if (src, dst) not in quarantined]
+            for src, dsts in index.replacement_adjacency.items()
+        }
+
+        successors: list[ReplacementSuccessor] = []
+        best_path: dict[str, list[str]] = {}
+        best_edges: dict[str, list[tuple[str, str]]] = {}
+        queue: list[tuple[str, list[str], list[tuple[str, str]]]] = [
+            (source_code, [source_code], [])
+        ]
+        visited_paths: set[str] = {source_code}
+
+        while queue:
+            current, chain, edges = queue.pop(0)
+            for nxt in adjacency.get(current, ()):
+                edge = (current, nxt)
+                if nxt in chain:
+                    # 防御性环路剪枝：正常情况下回边已被三色 DFS 隔离
+                    continue
+                next_chain = chain + [nxt]
+                next_edges = edges + [edge]
+                if nxt in visited_paths and nxt in best_path:
+                    if len(next_chain) >= len(best_path[nxt]):
+                        continue
+                visited_paths.add(nxt)
+                best_path[nxt] = next_chain
+                best_edges[nxt] = next_edges
+                rec = variety_map.get(nxt)
+                if rec is None:
+                    continue
+                if rec.status == "REVOKED":
+                    # 中间接替品种自身也被撤销：继续沿其替代边向更下游追踪
+                    queue.append((nxt, next_chain, next_edges))
+                    continue
+                queue.append((nxt, next_chain, next_edges))
+
+        source_rec = variety_map[source_code]
+        for successor_code in sorted(best_path):
+            rec = variety_map.get(successor_code)
+            if rec is None or rec.status == "REVOKED" or successor_code == source_code:
+                continue
+            chain = best_path[successor_code]
+            successors.append(
+                ReplacementSuccessor(
+                    source_code=source_code,
+                    source_name=source_rec.canonical_name,
+                    successor_code=rec.approval_code,
+                    successor_name=rec.canonical_name,
+                    lineage_chain=tuple(chain),
+                    hop_count=len(chain) - 1,
+                    successor_status=rec.status,
+                    via_edges=tuple(best_edges[successor_code]),
+                )
+            )
+
+        # 稳定排序：先近后远（替代链短优先），同跳数按审定号字典序，保证多去向裁定可复现
+        successors.sort(key=lambda item: (item.hop_count, item.successor_code))
+        return tuple(successors)

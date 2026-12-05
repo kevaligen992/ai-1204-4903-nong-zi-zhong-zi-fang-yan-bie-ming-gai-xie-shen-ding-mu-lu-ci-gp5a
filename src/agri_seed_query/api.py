@@ -144,13 +144,18 @@ class SeedQueryRuntime:
         if not candidate_codes and not routing.is_ood:
             candidate_codes = [c.approval_code for c in routing.ranked_candidates[:3]]
 
-        # M5: 跨区禁推/撤销审定显式优先级拦截与空命中安全评测
+        # M5: 跨区禁推/撤销审定显式优先级拦截、接替去向裁定与空命中安全评测
+        def _successor_provider(source_code: str, active_snapshot):
+            return self.equivalents_service.enumerate_successors(source_code, active_snapshot)
+
         shield = self.ban_shield.screen_candidates(
             candidate_codes=candidate_codes,
             province=province,
             thermal_zone=routing.resolved_zone_id,
             snapshot=snapshot,
             resolutions=resolutions,
+            equiv_index=equiv_index,
+            successor_provider=_successor_provider,
         )
 
         # M6: 带长度归一化、n-gram 阻塞与目录指纹缓存失效的束搜索改写扩展
@@ -162,8 +167,8 @@ class SeedQueryRuntime:
             alpha_override=alpha_override,
         )
 
-        # M7: 审定改写方案与禁推阻断凭证落盘 SQLite WAL
-        receipt = self.receipt_service.issue_and_record_receipt(
+        # M7: 审定改写方案与禁推阻断凭证落盘 SQLite WAL（同请求重试幂等，不重复落账）
+        issue_result = self.receipt_service.issue_and_record_receipt(
             query_id=query_id,
             query_view=query_view,
             snapshot=snapshot,
@@ -173,9 +178,13 @@ class SeedQueryRuntime:
             expansion=expansion,
             span_evidence=span_evidence,
         )
+        receipt = issue_result.receipt
 
         return {
             "receipt": receipt.to_dict(),
+            "replayed": issue_result.replayed,
+            "replay_count": issue_result.replay_count,
+            "superseded_receipt_ids": list(issue_result.superseded_receipt_ids),
             "edition": snapshot.to_summary(),
             "lineage_summary": equiv_index.to_summary(),
             "alignment": query_view.alignment.to_dict(),
